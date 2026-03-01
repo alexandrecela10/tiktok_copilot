@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Copilot - Video Analysis</title>
+    <style>
+        /* Modern, clean styling with TikTok-inspired colors */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        /* Upload Area Styling */
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        /* Form Styling */
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-hint {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Button Styling */
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading State */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .loading-steps {
+            margin-top: 20px;
+            text-align: left;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .loading-step {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            background: #f8f9ff;
+            opacity: 0.5;
+            transition: all 0.3s ease;
+        }
+
+        .loading-step.active {
+            opacity: 1;
+            background: #e8f5e9;
+            font-weight: 600;
+        }
+
+        /* Results Section */
+        .results {
+            display: none;
+            margin-top: 40px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .results-header h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .score-badges {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .score-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .score-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            display: block;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .section {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .section h3 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-content {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .priority-list {
+            list-style: none;
+            counter-reset: priority-counter;
+        }
+
+        .priority-list li {
+            counter-increment: priority-counter;
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            position: relative;
+            padding-left: 60px;
+        }
+
+        .priority-list li::before {
+            content: counter(priority-counter);
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .caption-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #667eea;
+            margin-top: 15px;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .copy-btn:hover {
+            background: #764ba2;
+        }
+
+        .list-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: white;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            padding-left: 15px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .new-analysis-btn {
+            margin-top: 30px;
+            background: #f0f2ff;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .new-analysis-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .main-card {
+                padding: 20px;
+            }
+
+            .score-badges {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 TikTok Copilot</h1>
+            <p>AI-Powered Video Analysis & Optimization</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Upload Form -->
+            <div id="uploadForm">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📹</div>
+                    <div class="upload-text">Drop your video here or click to browse</div>
+                    <div class="upload-hint">Supports MP4, MOV, AVI (max 100MB)</div>
+                    <input type="file" id="videoInput" accept="video/*" style="display: none;">
+                </div>
+
+                <div class="file-info" id="fileInfo">
+                    <strong>Selected:</strong> <span id="fileName"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="niche">Niche *</label>
+                    <input type="text" id="niche" placeholder="e.g., fitness, cooking, tech reviews" required>
+                    <div class="form-hint">What category does your content fall into?</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetAudience">Target Audience *</label>
+                    <textarea id="targetAudience" placeholder="e.g., young adults 18-25 interested in home workouts" required></textarea>
+                    <div class="form-hint">Describe your ideal viewer (age, interests, pain points)</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="goalVideo">Goal Video URL (Optional)</label>
+                    <input type="url" id="goalVideo" placeholder="https://tiktok.com/@user/video/123">
+                    <div class="form-hint">Link to a successful video you want to emulate</div>
+                </div>
+
+                <button class="btn" id="analyzeBtn" disabled>Analyze Video</button>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div class="loading-text">Analyzing your video...</div>
+                <div class="loading-steps">
+                    <div class="loading-step" id="step1">🔍 Researching best practices...</div>
+                    <div class="loading-step" id="step2">🎥 Analyzing video content...</div>
+                    <div class="loading-step" id="step3">🔎 Optimizing SEO & keywords...</div>
+                    <div class="loading-step" id="step4">📈 Identifying trends...</div>
+                    <div class="loading-step" id="step5">📋 Compiling recommendations...</div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div class="error" id="error"></div>
+
+            <!-- Results -->
+            <div class="results" id="results">
+                <div class="results-header">
+                    <h2>✨ Analysis Complete!</h2>
+                    <div class="score-badges">
+                        <div class="score-badge">
+                            <span class="score-value" id="visualScore">-</span>
+                            <span class="score-label">Visual Quality</span>
+                        </div>
+                        <div class="score-badge">
+                            <span class="score-value" id="engagementScore">-</span>
+                            <span class="score-label">Engagement Potential</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>🎯 Overall Assessment</h3>
+                    <div class="section-content" id="overallAssessment"></div>
+                </div>
+
+                <div class="section">
+                    <h3>⭐ Top 3 Priorities</h3>
+                    <ol class="priority-list" id="topPriorities"></ol>
+                </div>
+
+                <div class="section">
+                    <h3>✍️ Recommended Caption</h3>
+                    <div class="caption-box">
+                        <button class="copy-btn" onclick="copyCaption()">📋 Copy</button>
+                        <div id="recommendedCaption"></div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>💬 On-Screen Text Suggestions</h3>
+                    <div id="onScreenText"></div>
+                </div>
+
+                <div class="section">
+                    <h3>🔑 Keywords & Hashtags</h3>
+                    <div class="tag-list" id="keywords"></div>
+                    <div class="tag-list" id="hashtags" style="margin-top: 15px;"></div>
+                </div>
+
+                <div class="section">
+                    <h3>📊 Video Analysis</h3>
+                    <div class="section-content">
+                        <h4 style="color: #4caf50; margin-top: 15px;">✅ Strengths:</h4>
+                        <div id="strengths"></div>
+                        
+                        <h4 style="color: #ff9800; margin-top: 20px;">⚠️ Areas for Improvement:</h4>
+                        <div id="improvements"></div>
+                        
+                        <h4 style="color: #2196f3; margin-top: 20px;">✂️ Editing Recommendations:</h4>
+                        <div id="editingRecs"></div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>📈 Trending Topics & Future Ideas</h3>
+                    <div class="section-content">
+                        <h4 style="margin-bottom: 10px;">🔥 Current Trends:</h4>
+                        <div id="currentTrends"></div>
+                        
+                        <h4 style="margin-top: 20px; margin-bottom: 10px;">💡 Future Content Ideas:</h4>
+                        <div id="futureIdeas"></div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>🎯 Estimated Impact</h3>
+                    <div class="section-content" id="estimatedImpact"></div>
+                </div>
+
+                <button class="btn new-analysis-btn" onclick="resetForm()">🔄 Analyze Another Video</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let selectedFile = null;
+        const uploadArea = document.getElementById('uploadArea');
+        const videoInput = document.getElementById('videoInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+
+        // Upload area click handler
+        uploadArea.addEventListener('click', () => {
+            videoInput.click();
+        });
+
+        // File selection handler
+        videoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                fileName.textContent = selectedFile.name;
+                fileInfo.classList.add('show');
+                updateAnalyzeButton();
+            }
+        });
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                selectedFile = e.dataTransfer.files[0];
+                fileName.textContent = selectedFile.name;
+                fileInfo.classList.add('show');
+                updateAnalyzeButton();
+            }
+        });
+
+        // Update analyze button state
+        function updateAnalyzeButton() {
+            const niche = document.getElementById('niche').value.trim();
+            const audience = document.getElementById('targetAudience').value.trim();
+            
+            analyzeBtn.disabled = !(selectedFile && niche && audience);
+        }
+
+        // Listen to form inputs
+        document.getElementById('niche').addEventListener('input', updateAnalyzeButton);
+        document.getElementById('targetAudience').addEventListener('input', updateAnalyzeButton);
+
+        // Analyze button click handler
+        analyzeBtn.addEventListener('click', analyzeVideo);
+
+        async function analyzeVideo() {
+            const videoFile = selectedFile;
+            const niche = document.getElementById('niche').value;
+            const targetAudience = document.getElementById('targetAudience').value;
+            const goalVideoUrl = document.getElementById('goalVideo').value;
+
+            // Validation
+            if (!videoFile) {
+                showError('Please select a video file');
+                return;
+            }
+            if (!niche) {
+                showError('Please enter your niche');
+                return;
+            }
+            if (!targetAudience) {
+                showError('Please describe your target audience');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('error').classList.remove('show');
+            animateLoadingSteps();
+
+            // Prepare form data
+            const formData = new FormData();
+            formData.append('video', videoFile);
+            formData.append('niche', niche);
+            formData.append('target_audience', targetAudience);
+            if (goalVideoUrl) {
+                formData.append('goal_video_url', goalVideoUrl);
+            }
+
+            try {
+                // Send request to backend
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Store video filename for report page
+                    if (data.video_filename) {
+                        sessionStorage.setItem('videoFilename', data.video_filename);
+                    }
+                    // Display results
+                    displayResults(data);
+                } else {
+                    // Show error
+                    showError(data.error || 'Analysis failed. Please try again.');
+                }
+            } catch (error) {
+                showError('Network error. Please check your connection and try again.');
+                console.error('Error:', error);
+            }
+        }
+
+        function animateLoadingSteps() {
+            const steps = ['step1', 'step2', 'step3', 'step4', 'step5'];
+            let currentStep = 0;
+
+            const interval = setInterval(() => {
+                if (currentStep < steps.length) {
+                    document.getElementById(steps[currentStep]).classList.add('active');
+                    currentStep++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 8000); // Each step takes ~8 seconds (total ~40s)
+        }
+
+        function displayResults(data) {
+            // Hide loading, show results
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('results').classList.add('show');
+
+            // Scores
+            document.getElementById('visualScore').textContent = data.video_analysis.visual_quality_score + '/10';
+            document.getElementById('engagementScore').textContent = data.video_analysis.engagement_potential_score + '/10';
+
+            // Overall assessment
+            document.getElementById('overallAssessment').textContent = data.summary.overall_assessment;
+
+            // Top priorities
+            const prioritiesList = document.getElementById('topPriorities');
+            prioritiesList.innerHTML = '';
+            data.summary.top_priorities.forEach(priority => {
+                const li = document.createElement('li');
+                li.textContent = priority;
+                prioritiesList.appendChild(li);
+            });
+
+            // Recommended caption
+            document.getElementById('recommendedCaption').textContent = data.summary.recommended_caption;
+
+            // On-screen text
+            const textContainer = document.getElementById('onScreenText');
+            textContainer.innerHTML = '';
+            data.summary.recommended_text.forEach(text => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.textContent = text;
+                textContainer.appendChild(div);
+            });
+
+            // Keywords
+            const keywordsContainer = document.getElementById('keywords');
+            keywordsContainer.innerHTML = '<strong>Keywords:</strong><br>';
+            data.seo.keywords.forEach(keyword => {
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.textContent = keyword;
+                keywordsContainer.appendChild(span);
+            });
+
+            // Hashtags
+            const hashtagsContainer = document.getElementById('hashtags');
+            hashtagsContainer.innerHTML = '<strong>Hashtags:</strong><br>';
+            data.seo.hashtags.forEach(hashtag => {
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.textContent = hashtag;
+                hashtagsContainer.appendChild(span);
+            });
+
+            // Strengths
+            displayList('strengths', data.video_analysis.strengths);
+
+            // Improvements
+            displayList('improvements', data.video_analysis.improvements);
+
+            // Editing recommendations
+            displayList('editingRecs', data.video_analysis.editing_recommendations);
+
+            // Current trends
+            displayList('currentTrends', data.trends.current_trends);
+
+            // Future ideas
+            displayList('futureIdeas', data.trends.future_ideas.slice(0, 8));
+
+            // Estimated impact
+            document.getElementById('estimatedImpact').textContent = data.summary.estimated_impact;
+
+            // Store data and redirect to new report page
+            sessionStorage.setItem('analysisData', JSON.stringify(data));
+            
+            // Show success message and redirect after 2 seconds
+            setTimeout(() => {
+                window.location.href = '/report?id=' + Date.now();
+            }, 2000);
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function displayList(elementId, items) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+            
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="list-item" style="color: #999;">No data available</div>';
+                return;
+            }
+            
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                
+                // Check if item is a SourcedTrend object (check this FIRST)
+                if (typeof item === 'object' && item !== null && 'trend' in item && 'source' in item) {
+                    // Format: trend (Source: source | Evidence: evidence)
+                    const trend = document.createElement('strong');
+                    trend.textContent = item.trend;
+                    div.appendChild(trend);
+                    
+                    const sourceInfo = document.createElement('div');
+                    sourceInfo.style.fontSize = '0.9em';
+                    sourceInfo.style.color = '#666';
+                    sourceInfo.style.marginTop = '5px';
+                    
+                    const source = document.createElement('em');
+                    source.textContent = `Source: ${item.source}`;
+                    sourceInfo.appendChild(source);
+                    
+                    if (item.evidence) {
+                        sourceInfo.appendChild(document.createTextNode(' | '));
+                        const evidence = document.createElement('span');
+                        evidence.style.color = '#667eea';
+                        evidence.textContent = `Evidence: ${item.evidence}`;
+                        sourceInfo.appendChild(evidence);
+                    }
+                    
+                    div.appendChild(sourceInfo);
+                }
+                // Check if item is a TimestampedObservation object
+                else if (typeof item === 'object' && item !== null && 'timestamp' in item && 'observation' in item) {
+                    // Format: [timestamp] observation → recommendation
+                    const timestamp = document.createElement('strong');
+                    timestamp.style.color = '#667eea';
+                    timestamp.textContent = `[${item.timestamp}] `;
+                    div.appendChild(timestamp);
+                    
+                    const observation = document.createTextNode(item.observation);
+                    div.appendChild(observation);
+                    
+                    if (item.recommendation) {
+                        const arrow = document.createTextNode(' → ');
+                        div.appendChild(arrow);
+                        
+                        const recommendation = document.createElement('em');
+                        recommendation.style.color = '#666';
+                        recommendation.textContent = item.recommendation;
+                        div.appendChild(recommendation);
+                    }
+                }
+                else if (typeof item === 'string') {
+                    // Regular string item
+                    div.textContent = item;
+                }
+                else {
+                    // Unknown object type - show as JSON for debugging
+                    console.warn('Unknown item type in displayList:', item);
+                    div.textContent = JSON.stringify(item);
+                    div.style.color = '#ff6b6b';
+                }
+                
+                container.appendChild(div);
+            });
+        }
+
+        function showError(message) {
+            document.getElementById('loading').classList.remove('show');
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.classList.add('show');
+            document.getElementById('uploadForm').style.display = 'block';
+        }
+
+        function copyCaption() {
+            const caption = document.getElementById('recommendedCaption').textContent;
+            navigator.clipboard.writeText(caption).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        function resetForm() {
+            // Reset form
+            selectedFile = null;
+            document.getElementById('videoInput').value = '';
+            document.getElementById('niche').value = '';
+            document.getElementById('targetAudience').value = '';
+            document.getElementById('goalVideo').value = '';
+            fileInfo.classList.remove('show');
+            
+            // Hide results, show form
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('uploadForm').style.display = 'block';
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            updateAnalyzeButton();
+        }
+    </script>
+</body>
+</html>
